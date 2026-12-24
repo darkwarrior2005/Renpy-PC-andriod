@@ -5,7 +5,7 @@ import { convert } from "../docs/js/convert.js";
 import { GameError, openGame } from "../docs/js/game.js";
 import { readArchive } from "../docs/js/rpa.js";
 import { createIdentity } from "../docs/js/sign.js";
-import { ApkWriter, readBytes, readZip } from "../docs/js/zip.js";
+import { ApkWriter, crc32, readBytes, readZip } from "../docs/js/zip.js";
 
 const bytes = (text) => Buffer.from(text);
 const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
@@ -50,8 +50,9 @@ function zip(files, name = "game-1.0-pc.zip") {
   return new File([entries, directory, end], name);
 }
 
-async function gameFilesAfterConverting(files) {
+async function gameFilesAfterConverting(files, layout) {
   const { blob } = await convert({
+    layout,
     shell: zip({ "classes.dex": "x" }),
     game: await openGame(zip(files)),
     identity: await createIdentity(),
@@ -60,8 +61,10 @@ async function gameFilesAfterConverting(files) {
   const found = {};
   for (const e of await readZip(blob)) {
     if (!e.name.startsWith("assets/")) continue;
+    const data = await readBytes(e);
+    assert.equal(e.crc, crc32(data));
     assert.equal(e.method, 0, "Ren'Py reads assets in place, so they must not be compressed");
-    found[e.name.split("/").slice(2).map((p) => p.slice(2)).join("/")] = bytes(await readBytes(e)).toString();
+    found[e.name.split("/").slice(2).map((p) => p.slice(2)).join("/")] = bytes(data).toString();
   }
   return found;
 }
@@ -99,4 +102,10 @@ test("unpacks archives into the APK, because Ren'Py can't open them there", asyn
 
 test("says so when the scripts are in an unknown archive format", async () => {
   await assert.rejects(gameFilesAfterConverting({ "game/a.rpa": "ZiX-12B something" }), GameError);
+});
+
+test("adds the script that keeps the PC layout, only when asked", async () => {
+  const files = { "game/script.rpyc": "x" };
+  assert.deepEqual(await gameFilesAfterConverting(files), { "script.rpyc": "x" });
+  assert.deepEqual(await gameFilesAfterConverting(files, new Uint8Array(bytes("layout"))), { "script.rpyc": "x", "renpy2apk_layout.rpyc": "layout" });
 });

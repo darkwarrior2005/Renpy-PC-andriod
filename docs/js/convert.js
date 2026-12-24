@@ -2,9 +2,9 @@
 
 import { GameError, isUnwanted } from "./game.js";
 import { ANY_ORIENTATION, LANDSCAPE, PORTRAIT, editManifest, editResourceTable } from "./resources.js";
-import { readArchive } from "./rpa.js";
+import { readArchive, withChecksums } from "./rpa.js";
 import { signApk } from "./sign.js";
-import { ApkWriter, crc32, rawData, readBytes, readEntry, readZip } from "./zip.js";
+import { ApkWriter, rawData, readBytes, readEntry, readZip } from "./zip.js";
 
 // These must match tools/build_shells.py.
 const SHELL_PACKAGE = "com.renpy2apk.shellpackage";
@@ -27,12 +27,13 @@ export async function packageNameFor(title) {
 /**
  * Builds the APK.
  *   shell        Blob of the shell APK for the game's engine
+ *   layout       bytes of the engine's layout script, or null to use the game's own phone layout
  *   game         result of openGame()
  *   options      { title, version, orientation, icons }; icons maps APK paths to PNG bytes
  *   identity     result of createIdentity()
  *   onProgress   called with (step, fraction)
  */
-export async function convert({ shell, game, options, identity, onProgress = () => {} }) {
+export async function convert({ shell, layout = null, game, options, identity, onProgress = () => {} }) {
   const { title, version, orientation = "landscape", icons = new Map() } = options;
   const tooBig = () => new GameError(
     `This game is too big. Android doesn't install APKs over 2 GB, and this one holds ${(game.size / 2 ** 30).toFixed(1)} GB.`,
@@ -77,11 +78,10 @@ export async function convert({ shell, game, options, identity, onProgress = () 
   archives.sort((a, b) => (a.name < b.name ? 1 : -1));
   for (const { name, entry } of archives) {
     const index = indexes.get(name.slice(0, -4));
-    const files = await readArchive(await readEntry(entry), index && (await readEntry(index)));
-    for (const { name: path, data } of files ?? []) {
-      if (!isUnwanted(path) && !apk.names.has(assetPath(path))) {
-        apk.add(assetPath(path), data, { crc: crc32(new Uint8Array(await data.arrayBuffer())) });
-      }
+    const archive = await readEntry(entry);
+    const files = (await readArchive(archive, index && (await readEntry(index)))) ?? [];
+    for await (const { name: path, data, crc } of withChecksums(archive, files)) {
+      if (!isUnwanted(path)) apk.add(assetPath(path), data, { crc }); // add() skips names it already has
       report(data.size);
     }
   }
@@ -90,6 +90,7 @@ export async function convert({ shell, game, options, identity, onProgress = () 
   if (!isGame(/^assets\/x-game\/.*\.rpyc$/i)) {
     throw new GameError("This game's scripts are locked in a format that Ren'Py doesn't use, so they can't be moved to a phone.");
   }
+  if (layout) apk.add(assetPath("renpy2apk_layout.rpyc"), layout);
   if (apk.names.size > 65535) throw new GameError("This game has more than 65,535 files, which is more than an Android app can hold.");
   if (game.renpyVersion && !isGame(/^assets\/x-game\/x-script_version\./)) {
     // Tells the newer engine to keep behaving like the one the game was made with.

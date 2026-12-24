@@ -116,6 +116,14 @@ async function fetchShell(engine, onProgress) {
   }
 }
 
+/** The script that makes phones use the PC layout, or null when the game's phone layout was chosen. */
+async function fetchLayout(engine) {
+  if ($("layout").value === "phone") return null;
+  const response = await fetch(`shells/renpy${engine}-layout.rpyc`);
+  if (!response.ok) throw new Error(`part of the Ren'Py ${engine} engine could not be downloaded (${response.status})`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 const STEPS = { shell: ["Getting the Ren'Py engine", 0, 0.2], pack: ["Adding the game", 0.2, 0.6], sign: ["Signing the app", 0.8, 0.2] };
 
 function progress(step, fraction) {
@@ -137,8 +145,10 @@ async function makeApk() {
   show("progress");
   try {
     options.icons = await makeIcons(picture);
-    const [shell, identity] = await Promise.all([fetchShell(engine, (f) => progress("shell", f)), getIdentity()]);
-    const { blob } = await convert({ shell, game: chosen, options, identity, onProgress: progress });
+    const [shell, layout, identity] = await Promise.all([
+      fetchShell(engine, (f) => progress("shell", f)), fetchLayout(engine), getIdentity(),
+    ]);
+    const { blob } = await convert({ shell, layout, game: chosen, options, identity, onProgress: progress });
 
     if (resultUrl) URL.revokeObjectURL(resultUrl);
     resultUrl = URL.createObjectURL(blob);

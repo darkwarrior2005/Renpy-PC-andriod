@@ -32,6 +32,15 @@ SHELL_PACKAGE = "com.renpy2apk.shellpackage"
 SHELL_TITLE = "RENPY2APK_TITLE"
 SHELL_VERSION = "987.654.321"
 
+# Added to games so that phones use the layout made for bigger screens. Many PC
+# games never finished Ren'Py's separate "small" layout, and text ends up
+# outside its box. Touch controls stay on. TVs keep their own layout.
+LAYOUT_SCRIPT = """\
+python early:
+    if "tv" not in config.variants:
+        config.variants = [{"small": "medium", "phone": "tablet"}.get(i, i) for i in config.variants]
+"""
+
 JDK_MAJOR = 21  # what RAPT in both engines above requires
 ANDROID_CMDLINE_TOOLS = "https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip"
 ANDROID_PACKAGES = ["platform-tools", "platforms;android-35", "platforms;android-36"]
@@ -234,6 +243,27 @@ def strip_shell(source, dest):
             dst.writestr(entry, src.read(info), compresslevel=9)
 
 
+def build_layout_script(line, version):
+    """Compiles LAYOUT_SCRIPT, because games on Android can only load compiled scripts."""
+    engine = ensure_engine(version)
+    project = TOOLS / f"layout-{line}"
+    shutil.rmtree(project, ignore_errors=True)
+    (project / "game").mkdir(parents=True)
+    script = project / "game" / "renpy2apk_layout.rpy"
+    script.write_text(LAYOUT_SCRIPT, encoding="utf-8")
+    result = subprocess.run(
+        [str(engine_python(engine)), "renpy.py", "--savedir", str(project / "saves"), str(project), "compile"],
+        cwd=engine, env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", RENPY_SIMPLE_EXCEPTIONS="1"),
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
+    )
+    compiled = script.with_suffix(".rpyc")
+    if result.returncode or not compiled.is_file():
+        raise BuildError("The layout script did not compile:\n" + result.stdout[-2000:])
+    SHELLS.mkdir(parents=True, exist_ok=True)
+    shutil.copy(compiled, SHELLS / f"renpy{line}-layout.rpyc")
+    shutil.rmtree(project)
+
+
 def build_shell(line, version, jdk, sdk):
     say(f"Building the Ren'Py {version} shell...")
     engine = ensure_engine(version)
@@ -289,6 +319,7 @@ def main():
         sdk = ensure_android_sdk(jdk, args.accept_licenses)
         for line, version in ENGINES.items():
             if args.engine in (None, line):
+                build_layout_script(line, version)
                 build_shell(line, version, jdk, sdk)
     except (BuildError, OSError, subprocess.CalledProcessError) as e:
         sys.exit(f"\n{type(e).__name__}: {e}")
