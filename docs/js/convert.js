@@ -1,9 +1,10 @@
 // Combines a prebuilt Ren'Py shell APK with a game.
 
-import { GameError } from "./game.js";
+import { GameError, isUnwanted } from "./game.js";
 import { ANY_ORIENTATION, LANDSCAPE, PORTRAIT, editManifest, editResourceTable } from "./resources.js";
+import { readArchive } from "./rpa.js";
 import { signApk } from "./sign.js";
-import { ApkWriter, rawData, readBytes, readEntry, readZip } from "./zip.js";
+import { ApkWriter, crc32, rawData, readBytes, readEntry, readZip } from "./zip.js";
 
 // These must match tools/build_shells.py.
 const SHELL_PACKAGE = "com.renpy2apk.shellpackage";
@@ -62,12 +63,35 @@ export async function convert({ shell, game, options, identity, onProgress = () 
 
   // Ren'Py reads uncompressed files straight from the APK, so nothing is compressed.
   let done = 0;
+  const report = (bytes) => onProgress("pack", Math.min(1, (done += bytes) / game.size));
+  const archives = game.files.filter((f) => /\.rpa$/i.test(f.name));
+  const indexes = new Map(game.files.filter((f) => /\.rpi$/i.test(f.name)).map((f) => [f.name.slice(0, -4), f.entry]));
   for (const { name, entry } of game.files) {
-    onProgress("pack", done / game.size);
+    if (/\.rp[ai]$/i.test(name)) continue;
     apk.add(assetPath(name), await readEntry(entry), { crc: entry.crc });
-    done += entry.size;
+    report(entry.size);
   }
-  if (game.renpyVersion && !game.hasVersionMarker) {
+
+  // On Android, Ren'Py can't open an archive that is itself inside the APK, so unpack them all.
+  // When a file is in several places Ren'Py uses the loose one, then the last archive by name.
+  archives.sort((a, b) => (a.name < b.name ? 1 : -1));
+  for (const { name, entry } of archives) {
+    const index = indexes.get(name.slice(0, -4));
+    const files = await readArchive(await readEntry(entry), index && (await readEntry(index)));
+    for (const { name: path, data } of files ?? []) {
+      if (!isUnwanted(path) && !apk.names.has(assetPath(path))) {
+        apk.add(assetPath(path), data, { crc: crc32(new Uint8Array(await data.arrayBuffer())) });
+      }
+      report(data.size);
+    }
+  }
+
+  const isGame = (pattern) => [...apk.names].some((name) => pattern.test(name));
+  if (!isGame(/^assets\/x-game\/.*\.rpyc$/i)) {
+    throw new GameError("This game's scripts are locked in a format that Ren'Py doesn't use, so they can't be moved to a phone.");
+  }
+  if (apk.names.size > 65535) throw new GameError("This game has more than 65,535 files, which is more than an Android app can hold.");
+  if (game.renpyVersion && !isGame(/^assets\/x-game\/x-script_version\./)) {
     // Tells the newer engine to keep behaving like the one the game was made with.
     apk.add(assetPath("script_version.txt"), new TextEncoder().encode(`(${game.renpyVersion.join(", ")})`));
   }

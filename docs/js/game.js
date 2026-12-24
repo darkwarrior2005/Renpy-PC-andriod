@@ -5,6 +5,7 @@ import { readBytes, readZip } from "./zip.js";
 const GAME_FILE = /\.(rpa|rpyc|rpy|rpymc)$/i;
 // What Ren'Py's own Android packager leaves out, plus the previous player's saves.
 const UNWANTED = /(~|\.bak|\.rpy|\.rpym|\.swp|\.pyx|\.pxd)$|(^|\/)\.|^saves\//i;
+export const isUnwanted = (name) => UNWANTED.test(name) || name.split("/").includes("..");
 
 /** An error whose message is meant for the person converting the game. */
 export class GameError extends Error {}
@@ -32,7 +33,7 @@ export async function openGame(file) {
     if (!path.startsWith("game/")) continue;
     const name = path.slice(5);
     if (/\.rpy$/i.test(name) && !files.has(`${path}c`)) uncompiled.push(name);
-    if (!UNWANTED.test(name)) gameFiles.push({ name, entry });
+    if (!isUnwanted(name)) gameFiles.push({ name, entry });
   }
   if (!gameFiles.some((f) => /\.(rpa|rpyc)$/i.test(f.name))) {
     throw new GameError("This zip holds only the game's source code. Use the PC version that players download.");
@@ -46,7 +47,6 @@ export async function openGame(file) {
     windowsOnly: gameFiles.filter((f) => /\.(pyd|dll)$/i.test(f.name)).map((f) => f.name),
     renpyVersion: version,
     engine: version ? (version[0] >= 8 ? 8 : 7) : usesPython3(files) ?? null,
-    hasVersionMarker: gameFiles.some((f) => /^script_version\./.test(f.name)),
     title: findTitle(files, root, file.name),
     version: /-(\d+(?:\.\d+)*)[^/]*(?:\/|\.zip$)/i.exec(root || file.name)?.[1] ?? "1.0",
     icon: await findIcon(files),
