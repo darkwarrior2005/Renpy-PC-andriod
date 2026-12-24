@@ -1,0 +1,60 @@
+# Ren'Py PC to Android
+
+A web page that turns a zipped Ren'Py PC game into an Android app you can install.
+
+**Use it here: https://darkwarrior2005.github.io/Renpy-PC-andriod/**
+
+1. Choose the zip of the game's PC version.
+2. Check the name, icon and screen direction, then press **Make the APK**.
+3. Save the APK, open it on your phone and install it.
+
+There is nothing to download or set up. The page builds the APK in your browser, and the game is never uploaded.
+
+## What you need
+
+- A current version of Chrome, Edge, Firefox or Safari, on a computer or a phone.
+- A phone with Android 7 or newer.
+- Free storage of about twice the size of the game.
+
+Android asks for permission the first time you install an app from outside the Play Store. That prompt can't be skipped.
+
+## Limits
+
+- **2 GB.** Android doesn't install bigger APKs, so bigger games can't be converted.
+- **Windows-only code.** Features that rely on `.dll` or `.pyd` files, such as Steam or Discord, won't work on a phone. The page warns you when it finds some.
+- **Layout.** Games designed only for a mouse and a large screen can have small buttons on a phone.
+- **Version differences.** Games run on Ren'Py 8.6.2 or 7.8.7, whichever matches the game's own version line. Most games work, but one that depends on the quirks of an older version may not.
+- **Updates.** Your browser keeps the key that signs your apps. If you clear its site data or switch browsers, uninstall the old app before you install a new version. Uninstalling deletes its saves.
+
+Only convert games that you made or are allowed to copy.
+
+## How it works
+
+`docs/shells/` holds two prebuilt Android apps that contain the Ren'Py engine and no game, one for Ren'Py 8 and one for Ren'Py 7 and older. The page:
+
+1. finds the game and its Ren'Py version in the zip (`game.js`),
+2. copies the matching shell and adds the game files (`convert.js`, `zip.js`),
+3. sets the name, icon, version and app id (`resources.js`, `icons.js`),
+4. signs the APK (`sign.js`).
+
+It is plain JavaScript with no dependencies and no server. GitHub Pages serves the `docs` folder as it is.
+
+## Development
+
+Run the site locally, then open http://localhost:8123:
+
+    python -m http.server 8123 --directory docs
+
+Run the tests (Node 22 or newer):
+
+    node --test
+
+Rebuild the shells, for example after a Ren'Py release. Change the versions in `ENGINES` first. This works on Windows, downloads about 1 GB of build tools into `toolchain/`, and asks you to accept Google's [Android SDK terms](https://developer.android.com/studio/terms):
+
+    python tools/build_shells.py
+
+The conversion tests also need sample games. Export "The Question" as a PC zip from each Ren'Py version, and save it as `toolchain/samples/8/the_question-7.0-pc.zip` and `toolchain/samples/7/the_question-7.0-pc.zip`.
+
+## Credits
+
+The shells contain [Ren'Py](https://www.renpy.org/) and the libraries it uses. Their licenses are next to the shells, in `docs/shells/`. This project is not affiliated with Ren'Py.

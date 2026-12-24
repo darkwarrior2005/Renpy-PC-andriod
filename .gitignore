@@ -1,0 +1,6 @@
+# Build tools, sample games and test output (about 3 GB)
+toolchain/
+__pycache__/
+node_modules/
+.claude/
+*.keystore

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ren'Py to APK</title>
+<meta name="description" content="Turn a zipped Ren'Py PC game into an Android app, in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' width='10' height='16' rx='2' fill='%23b3412e'/><rect x='4.5' y='2' width='7' height='10' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Ren'Py to APK</h1>
+  <p class="lead">Choose the zip of a Ren'Py game made for PC. You get an Android app to install on your phone.</p>
+
+  <label id="drop" class="drop">
+    <input type="file" id="file" accept=".zip,application/zip">
+    <strong id="drop-title">Choose a game zip</strong>
+    <span id="drop-hint">or drop it here</span>
+  </label>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <form id="details" hidden>
+    <div class="identity">
+      <label class="icon" title="Change the icon">
+        <img id="icon" alt="App icon">
+        <input type="file" id="icon-file" accept="image/*">
+        <span>Change icon</span>
+      </label>
+      <div class="fields">
+        <label>App name
+          <input id="title" required maxlength="60" autocomplete="off">
+        </label>
+        <div class="row">
+          <label>Version
+            <input id="version" required maxlength="20" autocomplete="off">
+          </label>
+          <label>Screen
+            <select id="orientation">
+              <option value="landscape">Landscape</option>
+              <option value="portrait">Portrait</option>
+              <option value="any">Follow the phone</option>
+            </select>
+          </label>
+        </div>
+        <label id="engine-field" hidden>Ren'Py version
+          <select id="engine">
+            <option value="8">Ren'Py 8</option>
+            <option value="7">Ren'Py 7 or older</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <ul id="notes" class="notes"></ul>
+    <button id="convert">Make the APK</button>
+  </form>
+
+  <section id="progress" hidden>
+    <p id="step" role="status"></p>
+    <progress id="bar" max="1" value="0"></progress>
+    <p class="quiet">Keep this tab open until it finishes.</p>
+  </section>
+
+  <section id="result" hidden>
+    <a id="download" class="button">Save the APK</a>
+    <ol>
+      <li>Get the APK onto your phone, or open this page on the phone in the first place.</li>
+      <li>Tap the APK. Android asks once to allow installs from your browser or file app.</li>
+      <li>Install and play. The first start takes longer while the game unpacks.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Your game stays on this device. The page does all the work in your browser and uploads nothing.</p>
+    <p>Works on Android 7 and newer, for games under 2 GB. Only convert games you're allowed to copy.</p>
+    <p>Runs on <a href="https://www.renpy.org/">Ren'Py</a>
+      (<a href="shells/renpy8-LICENSE.txt">license</a>). Not affiliated with the Ren'Py project.</p>
+  </footer>
+</main>
+<noscript>This page needs JavaScript to build the APK.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
