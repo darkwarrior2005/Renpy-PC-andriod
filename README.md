@@ -16,7 +16,7 @@ The link works for anyone you give it to, and the APK goes straight from your br
 
 - **Keep the tab open.** The link stops working when you close it, or when you convert another game.
 - **Same Wi-Fi is best.** Over the internet it depends on both networks, and some mobile networks block direct connections.
-- **Large games take a while**, about 5 minutes for 1.6 GB over our test Wi-Fi.
+- **Large games take a while**, about 2 to 5 minutes for 1.6 GB over our test Wi-Fi.
 - If you are already on the phone you want to install it on, choose **Save the APK here** instead.
 
 ## Edit a save
