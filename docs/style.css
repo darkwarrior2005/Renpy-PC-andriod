@@ -28,6 +28,8 @@ main {
 h1 { margin: 0; font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; }
 .lead { margin: 0.5rem 0 1.75rem; color: var(--quiet); }
 
+.lead + .quiet { margin: -1rem 0 1.75rem; }
+
 .drop {
   display: grid;
   gap: 0.15rem;
@@ -46,7 +48,8 @@ h1 { margin: 0; font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; }
 /* Kept focusable, so the page works from a keyboard. */
 input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 label:focus-within:has(input[type="file"]:focus-visible),
-button:focus-visible, .button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible, .button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -57,7 +60,7 @@ form, section { margin-top: 1.5rem; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .fields label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--quiet); }
 
-.fields input, .fields select {
+.fields input, .fields select, .value input, .value select, .value textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.7rem;
@@ -92,6 +95,8 @@ button, .button {
   cursor: pointer;
 }
 
+button:disabled { background: var(--line); color: var(--quiet); cursor: default; }
+
 .error { margin: 1.25rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--accent); overflow-wrap: anywhere; }
 progress { width: 100%; height: 0.75rem; accent-color: var(--accent); }
 #step { margin: 0 0 0.5rem; font-weight: 600; }
@@ -102,6 +107,31 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 footer p { margin: 0 0 0.5rem; }
 a { color: var(--accent); }
 a.button { color: var(--on-accent); }
+
+/* Save editor */
+.back { margin: 0 0 0.5rem; font-size: 0.925rem; }
+.save { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
+.save img { width: 8rem; border-radius: 0.4rem; }
+.save div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.save span { color: var(--quiet); font-size: 0.925rem; }
+.check { display: flex; gap: 0.5rem; align-items: center; min-height: 2.75rem; font-size: 0.925rem; color: var(--quiet); }
+.check input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+
+.value { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0.25rem 1rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.value textarea { padding-block: 0.5rem; resize: vertical; }
+.value.changed input, .value.changed select, .value.changed textarea { border: 2px solid var(--accent); }
+.name { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.925rem; }
+.note { grid-column: 1 / -1; font-size: 0.875rem; color: var(--quiet); overflow-wrap: anywhere; }
+.note:empty { display: none; }
+.group { border-top: 1px solid var(--line); }
+.group > .rows { padding-left: 1rem; }
+summary { padding: 0.7rem 0; cursor: pointer; }
+
+.save-bar { position: sticky; bottom: 0; margin-top: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); background: var(--page); }
+.save-bar p { margin: 0 0 0.5rem; font-size: 0.925rem; }
+.help { border-block: 1px solid var(--line); }
+.help summary { font-weight: 600; }
+code { font-size: 0.9em; overflow-wrap: anywhere; }
 
 @media (max-width: 26rem) {
   .identity { flex-direction: column; align-items: stretch; }

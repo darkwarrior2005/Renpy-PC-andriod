@@ -10,6 +10,17 @@ A web page that turns a zipped Ren'Py PC game into an Android app you can instal
 
 There is nothing to download or set up. The page builds the APK in your browser, and the game is never uploaded.
 
+## Edit a save
+
+**https://darkwarrior2005.github.io/Renpy-PC-andriod/edit/** opens a Ren'Py `.save` file and lets you change its values, such as money, names or points. It works with saves from the PC version and from converted games. Like the converter, it runs in your browser and uploads nothing.
+
+- Keep a copy of the original, and give the edited file exactly the same name.
+- On a PC, saves are in the game's `game/saves` folder or in `%APPDATA%\RenPy`.
+- On a phone they are in `Android/data/com.renpy2apk.vn_…/files/saves`. Recent Android versions hide that folder from browsers, so copy the file over USB from a PC.
+- Newer games ask once whether you trust an edited save, because it no longer has your device's signature.
+- Values that the game set on the line you saved on may be set again when you load. The page marks them.
+- The `persistent` file (unlocked galleries, settings) can't be edited. Ren'Py ignores it once it has been changed.
+
 ## What you need
 
 - A current version of Chrome, Edge, Firefox or Safari, on a computer or a phone.
@@ -36,6 +47,8 @@ Only convert games that you made or are allowed to copy.
 2. copies the matching shell and adds the game files (`convert.js`, `zip.js`),
 3. sets the name, icon, version and app id (`resources.js`, `icons.js`),
 4. signs the APK (`sign.js`).
+
+The save editor reads the save's Python pickle as data and never runs it (`pickle.js`), then finds and changes the values (`save.js`, `edit.js`).
 
 It is plain JavaScript with no dependencies and no server. GitHub Pages serves the `docs` folder as it is.
 

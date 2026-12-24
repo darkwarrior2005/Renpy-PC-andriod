@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ren'Py save editor</title>
+<meta name="description" content="Change the values in a Ren'Py save file, in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' width='10' height='16' rx='2' fill='%23b3412e'/><rect x='4.5' y='2' width='7' height='10' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main>
+  <p class="back"><a href="../">Ren'Py to APK</a></p>
+  <h1>Save editor</h1>
+  <p class="lead">Open a save from a Ren'Py game, change its values, such as money, names or points, and save it again.</p>
+
+  <!-- No accept filter: phones don't know the .save type and would grey the file out. -->
+  <label id="drop" class="drop">
+    <input type="file" id="file">
+    <strong id="drop-title">Choose a save file</strong>
+    <span id="drop-hint">or drop it here</span>
+  </label>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section id="editor" hidden>
+    <div class="save">
+      <img id="screenshot" alt="Screenshot from the save" hidden>
+      <div>
+        <strong id="save-title"></strong>
+        <span id="save-time"></span>
+      </div>
+    </div>
+    <div class="fields">
+      <label>Find a value
+        <input type="search" id="search" placeholder="A name, or what it is now, like 120" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="internal"> Show Ren'Py's own values too</label>
+    <p id="count" class="quiet" role="status"></p>
+    <div id="values"></div>
+    <div class="save-bar">
+      <p id="changed" role="status">No changes yet</p>
+      <button id="save" disabled>Save the edited file</button>
+    </div>
+    <ol id="next" hidden>
+      <li>Keep a copy of the original save, in case the game doesn't like a value.</li>
+      <li>Put the edited file in the game's saves folder, in place of the old one. Its name must be exactly <strong id="file-name"></strong>, without the “(1)” a browser may add.</li>
+      <li>Load it in the game. Newer games ask once if you trust it, because it no longer carries your device's signature. Answer yes.</li>
+    </ol>
+  </section>
+
+  <section class="help">
+    <details>
+      <summary>Where are my saves?</summary>
+      <p><strong>On a PC:</strong> in the game's own folder under <code>game/saves</code>, or in <code>%APPDATA%\RenPy</code> in a folder named after the game. If both have the save, the game loads the newest.</p>
+      <p><strong>On a phone:</strong> in <code>Android/data/com.renpy2apk.vn_…/files/saves</code>, where the end of the long name matches the game. Recent Android versions hide this folder from browsers and most file apps. Connect the phone to a PC with a USB cable, choose file transfer, and copy the save from there.</p>
+      <p>Names look like <code>1-1-LT1.save</code>, which is page 1, slot 1.</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>Your save stays on this device. The page reads it in your browser and uploads nothing.</p>
+    <p>Not affiliated with the Ren'Py project.</p>
+  </footer>
+</main>
+<noscript>This page needs JavaScript to read the save.</noscript>
+<script type="module" src="../js/edit.js"></script>
+</body>
+</html>
