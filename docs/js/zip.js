@@ -1,6 +1,9 @@
 // Reads zip files of any size without loading them into memory, and lays out APKs.
 
+import { toDisk } from "./scratch.js";
+
 const utf8 = new TextEncoder();
+const LARGE = 64 * 1024 * 1024;
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n;
@@ -83,12 +86,13 @@ export async function rawData(entry) {
   return entry.zip.slice(start, start + entry.compressedSize);
 }
 
-/** The entry's uncompressed data as a Blob, which browsers keep on disk when it is large. */
+/** The entry's uncompressed data as a Blob. Large ones are unpacked to disk where possible. */
 export async function readEntry(entry) {
   const raw = await rawData(entry);
   let blob = raw;
   if (entry.method === 8) {
-    blob = await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+    const unpack = () => raw.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    blob = (entry.size > LARGE && (await toDisk(unpack()))) || (await new Response(unpack()).blob());
   } else if (entry.method !== 0) {
     throw new Error(`"${entry.name}" uses an unsupported zip compression; re-create the zip with normal compression`);
   }

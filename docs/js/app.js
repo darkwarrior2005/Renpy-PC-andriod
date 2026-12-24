@@ -1,6 +1,7 @@
 import { convert } from "./convert.js";
 import { GameError, openGame } from "./game.js";
 import { loadPicture, makeIcons } from "./icons.js";
+import { clearLeftovers } from "./scratch.js";
 import { createIdentity } from "./sign.js";
 
 const $ = (id) => document.getElementById(id);
@@ -189,6 +190,7 @@ addEventListener("beforeunload", (event) => {
   if (!$("progress").hidden) event.preventDefault();
 });
 
+clearLeftovers();
 if (typeof DecompressionStream === "undefined" || !crypto.subtle) {
   fail(new GameError("This browser is too old to build APKs. Use a current version of Chrome, Edge, Firefox or Safari."));
   show("error");
