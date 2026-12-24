@@ -70,16 +70,22 @@
   </section>
 
   <section id="result" hidden>
-    <a id="download" class="button">Save the APK</a>
-    <ol>
-      <li>Get the APK onto your phone, or open this page on the phone in the first place.</li>
-      <li>Tap the APK. Android asks once to allow installs from your browser or file app.</li>
-      <li>Install and play. The first start takes longer while the game unpacks.</li>
-    </ol>
+    <h2 id="result-title" tabindex="-1"></h2>
+    <div id="share">
+      <p>Scan the code with a phone's camera, or open the link on it. The app downloads straight from this tab.</p>
+      <canvas id="qr" role="img" aria-label="QR code for the download link"></canvas>
+      <div class="link">
+        <input id="link" readonly aria-label="Download link">
+        <button id="copy" type="button">Copy link</button>
+      </div>
+      <p id="share-status" role="status"></p>
+      <p class="quiet"><strong>Keep this tab open.</strong> The link works for anyone you give it to, until you close the tab or make another app.</p>
+    </div>
+    <p>Already on the phone you want to install it on? <a id="download">Save the APK here</a> instead.</p>
   </section>
 
   <footer>
-    <p>Your game stays on this device. The page does all the work in your browser and uploads nothing.</p>
+    <p>The page does all the work in your browser and stores your game nowhere else. It only leaves this device when someone opens your link, and then goes straight to them.</p>
     <p>Works on Android 7 and newer, for games under 2 GB. Only convert games you're allowed to copy.</p>
     <p>Runs on <a href="https://www.renpy.org/">Ren'Py</a>
       (<a href="shells/renpy8-LICENSE.txt">license</a>). Not affiliated with the Ren'Py project.</p>

@@ -108,6 +108,17 @@ footer p { margin: 0 0 0.5rem; }
 a { color: var(--accent); }
 a.button { color: var(--on-accent); }
 
+/* Sharing */
+h2 { margin: 0; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }
+h2:focus { outline: none; }
+#share canvas { display: block; width: min(100%, 17rem); margin: 1.25rem auto; border-radius: 0.75rem; image-rendering: pixelated; }
+.link { display: flex; gap: 0.5rem; }
+.link input { flex: 1; min-width: 0; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 0.4rem; background: var(--panel); color: var(--ink); font: inherit; font-size: 1rem; }
+.link button { width: auto; white-space: nowrap; }
+#share-status { font-weight: 600; }
+.after-error { margin-top: 1rem; }
+#start { margin-top: 1rem; }
+
 /* Save editor */
 .back { margin: 0 0 0.5rem; font-size: 0.925rem; }
 .save { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }

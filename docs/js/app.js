@@ -1,7 +1,9 @@
 import { convert } from "./convert.js";
 import { GameError, openGame } from "./game.js";
 import { loadPicture, makeIcons } from "./icons.js";
+import { makeQr } from "./qr.js";
 import { clearLeftovers } from "./scratch.js";
+import { shareFile } from "./share.js";
 import { createIdentity } from "./sign.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +15,8 @@ let game = null;
 let picture = null;
 let selection = 0; // lets a newer file choice overtake one still being read
 let resultUrl = null;
+let sharing = null;
+let sending = false;
 
 function show(...visible) {
   for (const id of ["error", "details", "progress", "result"]) $(id).hidden = !visible.includes(id);
@@ -125,6 +129,43 @@ async function fetchLayout(engine) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+function drawQr(text) {
+  const grid = makeQr(text);
+  const canvas = $("qr");
+  const margin = 4; // scanners need this much white around the code
+  const scale = 8;
+  canvas.width = canvas.height = (grid.length + 2 * margin) * scale;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#000";
+  grid.forEach((row, y) => row.forEach((dark, x) => dark && context.fillRect((x + margin) * scale, (y + margin) * scale, scale, scale)));
+}
+
+function describeSharing({ online, active, finished }) {
+  sending = active.length > 0;
+  const lines = [];
+  if (active.length === 1) lines.push(`Sending to a phone: ${Math.floor(active[0] * 100)}%.`);
+  else if (sending) lines.push(`Sending to ${active.length} phones: ${active.map((f) => `${Math.floor(f * 100)}%`).join(", ")}.`);
+  if (finished) lines.push(`Downloaded ${finished === 1 ? "once" : `${finished} times`}.`);
+  if (!lines.length) lines.push(online ? "Ready to scan." : "Getting the link ready… If this doesn't change, check your internet connection.");
+  $("share-status").textContent = lines.join(" ");
+}
+
+/** Shows a QR code and link that download the APK from this tab. */
+function startSharing(blob, name) {
+  sharing?.stop();
+  sharing = null;
+  $("share").hidden = !window.RTCPeerConnection;
+  if ($("share").hidden) return;
+  describeSharing({ online: false, active: [], finished: 0 });
+  sharing = shareFile(blob, name, describeSharing);
+  const link = new URL(`get/#${sharing.id}`, location.href).href;
+  $("link").value = link;
+  $("copy").textContent = "Copy link";
+  drawQr(link);
+}
+
 const STEPS = { shell: ["Getting the Ren'Py engine", 0, 0.2], pack: ["Adding the game", 0.2, 0.6], sign: ["Signing the app", 0.8, 0.2] };
 
 function progress(step, fraction) {
@@ -154,10 +195,12 @@ async function makeApk() {
     if (resultUrl) URL.revokeObjectURL(resultUrl);
     resultUrl = URL.createObjectURL(blob);
     $("download").href = resultUrl;
-    $("download").download = `${options.title}-${options.version}.apk`.replace(/[<>:"/\\|?*]/g, "");
-    $("download").textContent = `Save the APK (${megabytes(blob.size)})`;
+    const name = `${options.title}-${options.version}.apk`.replace(/[<>:"/\\|?*]/g, "");
+    $("download").download = name;
+    $("result-title").textContent = `${options.title} is ready (${megabytes(blob.size)})`;
+    startSharing(blob, name);
     show("result");
-    $("download").focus();
+    $("result-title").focus();
   } catch (error) {
     fail(error);
     show("error", "details");
@@ -179,6 +222,14 @@ $("details").addEventListener("submit", (event) => {
   event.preventDefault();
   makeApk();
 });
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("link").value);
+    $("copy").textContent = "Copied";
+  } catch {
+    $("link").select(); // copying was refused, so leave it ready to copy by hand
+  }
+});
 for (const type of ["dragover", "dragleave", "drop"]) {
   addEventListener(type, (event) => {
     event.preventDefault();
@@ -187,7 +238,7 @@ for (const type of ["dragover", "dragleave", "drop"]) {
   });
 }
 addEventListener("beforeunload", (event) => {
-  if (!$("progress").hidden) event.preventDefault();
+  if (!$("progress").hidden || sending) event.preventDefault();
 });
 
 clearLeftovers();

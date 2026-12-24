@@ -6,9 +6,18 @@ A web page that turns a zipped Ren'Py PC game into an Android app you can instal
 
 1. Choose the zip of the game's PC version.
 2. Check the name, icon and screen direction, then press **Make the APK**.
-3. Save the APK, open it on your phone and install it.
+3. Scan the QR code with a phone, or open the link on it. The APK downloads to the phone, and you install it from there.
 
-There is nothing to download or set up. The page builds the APK in your browser, and the game is never uploaded.
+There is nothing to set up. The page builds the APK in your browser and stores it nowhere else.
+
+## The QR code and link
+
+The link works for anyone you give it to, and the APK goes straight from your browser to theirs.
+
+- **Keep the tab open.** The link stops working when you close it, or when you convert another game.
+- **Same Wi-Fi is best.** Over the internet it depends on both networks, and some mobile networks block direct connections.
+- **Large games take a while**, about 5 minutes for 1.6 GB over our test Wi-Fi.
+- If you are already on the phone you want to install it on, choose **Save the APK here** instead.
 
 ## Edit a save
 
@@ -46,11 +55,14 @@ Only convert games that you made or are allowed to copy.
 1. finds the game and its Ren'Py version in the zip (`game.js`),
 2. copies the matching shell and adds the game files (`convert.js`, `zip.js`), unpacking `.rpa` archives because Ren'Py can't open them inside an APK (`rpa.js`),
 3. sets the name, icon, version and app id (`resources.js`, `icons.js`),
-4. signs the APK (`sign.js`).
+4. signs the APK (`sign.js`),
+5. offers it to other devices over WebRTC (`share.js`) with a QR code (`qr.js`). The download page (`get/`, `get.js`) passes the pieces to a service worker (`get/sw.js`), which turns them into a normal download.
+
+The two browsers find each other through [PeerJS's](https://peerjs.com/) free public server and public STUN servers from Google and Cloudflare. Those see the devices' network addresses, but not the file.
 
 The save editor reads the save's Python pickle as data and never runs it (`pickle.js`), then finds and changes the values (`save.js`, `edit.js`).
 
-It is plain JavaScript with no dependencies and no server. GitHub Pages serves the `docs` folder as it is.
+It is plain JavaScript with no dependencies and no server of its own. GitHub Pages serves the `docs` folder as it is.
 
 ## Development
 
